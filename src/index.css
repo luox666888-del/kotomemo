@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* 启用 class 模式暗黑主题（Tailwind CSS v4） */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   KotoMemo（言記）视觉设计系统 — 现代日式极简风
+   浅色模式：和纸风 (Washi)   深色模式：墨夜风 (Sumi)
+   ========================================================================== */
+:root {
+  --bg-page: #F9F8F6;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F2EFEA;
+  --border-subtle: #EAE7E1;
+  --text-primary: #1C1917;
+  --text-secondary: #78716C;
+  --accent-primary: #3B5BDB;
+  --accent-hover: #324EC2;
+  --accent-soft: rgba(59, 91, 219, 0.08);
+
+  /* FSRS 四档反馈色（低饱和高级感） */
+  --fsrs-again: #E05252;
+  --fsrs-hard: #D9822B;
+  --fsrs-good: #2F855A;
+  --fsrs-easy: #3182CE;
+
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 16px rgba(28, 25, 23, 0.03);
+}
+
+.dark {
+  --bg-page: #141413;
+  --bg-card: #1E1D1B;
+  --bg-subtle: #262522;
+  --border-subtle: #2E2C29;
+  --text-primary: #F5F5F4;
+  --text-secondary: #A8A29E;
+  --accent-primary: #6382F6;
+  --accent-hover: #7B96F8;
+  --accent-soft: rgba(99, 130, 246, 0.14);
+
+  /* FSRS 四档反馈色保持低饱和辨识度 */
+  --fsrs-again: #E05252;
+  --fsrs-hard: #D9822B;
+  --fsrs-good: #2F855A;
+  --fsrs-easy: #3182CE;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-card: var(--bg-card);
+  --color-subtle: var(--bg-subtle);
+  --color-border-subtle: var(--border-subtle);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-fsrs-again: var(--fsrs-again);
+  --color-fsrs-hard: var(--fsrs-hard);
+  --color-fsrs-good: var(--fsrs-good);
+  --color-fsrs-easy: var(--fsrs-easy);
+
+  --font-jp: "Noto Sans JP", "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: "Noto Sans JP", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+  }
+}
+
+/* 日语正文与振假名（Ruby）排印规范：确保清晰、行高充裕不粘连 */
+.jp-text,
+[lang="ja"] {
+  font-family: "Noto Sans JP", "Inter", sans-serif;
+  font-feature-settings: "palt" 1;
+}
+
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+  line-height: 2.2;
+}
+
+ruby rt {
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 0.44em;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+
+.washi-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* 移动端底部安全区（iOS Home Indicator / Android 手势条） */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pb-safe-tight {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* 移动端横向滚动容器丝滑惯性体验 */
+.scroll-smooth-x {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
