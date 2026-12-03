@@ -14,11 +14,13 @@ import { State } from 'ts-fsrs';
 import { Heatmap } from '../components/Heatmap';
 import type { StudyFilter, StudyMode } from '../hooks/useStudySession';
 import type {
+  JLPTLevel,
   ReviewLogItem,
   UserSettings,
   WordItem,
 } from '../types/models';
 import {
+  JLPT_LEVELS,
   calculateRecentRetention,
   getCardDueDate,
   getJapaneseGreeting,
@@ -46,6 +48,7 @@ export function DashboardView({
   onStartStudy,
 }: DashboardViewProps) {
   const [selectedMode, setSelectedMode] = useState<StudyMode>('flashcard');
+  const [selectedLevel, setSelectedLevel] = useState<JLPTLevel | 'ALL'>('ALL');
 
   const greeting = useMemo(() => getJapaneseGreeting(), []);
 
@@ -83,6 +86,10 @@ export function DashboardView({
       const bucket = getWordMasteryBucket(w);
       if (bucket === 'mastered') masteredCount += 1;
 
+      if (selectedLevel !== 'ALL' && w.jlptLevel !== selectedLevel) {
+        continue;
+      }
+
       if (w.fsrsCard.state === State.New) {
         totalNewPool += 1;
       } else if (getCardDueDate(w.fsrsCard).getTime() <= now) {
@@ -108,7 +115,7 @@ export function DashboardView({
       retentionRate: retention.rate,
       retentionSample: retention.total,
     };
-  }, [words, reviewLogs, settings.dailyNewLimit]);
+  }, [words, reviewLogs, settings.dailyNewLimit, selectedLevel]);
 
   return (
     <motion.section
@@ -165,7 +172,7 @@ export function DashboardView({
               </div>
             </div>
 
-            {/* 轻量学习模式切换条 */}
+            {/* 轻量学习模式 + JLPT 专项范围切换条 */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               {STUDY_MODES.map(({ id, label, icon: Icon }) => {
                 const active = selectedMode === id;
@@ -185,6 +192,29 @@ export function DashboardView({
                   </button>
                 );
               })}
+
+              <span
+                className="mx-1 hidden h-4 w-px bg-border-subtle sm:inline-block"
+                aria-hidden="true"
+              />
+
+              {(['ALL', ...JLPT_LEVELS] as const).map((lvl) => {
+                const active = selectedLevel === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setSelectedLevel(lvl)}
+                    className={`rounded-lg border px-2 py-1 font-sans text-xs font-medium transition-colors ${
+                      active
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-subtle bg-page/60 text-muted hover:text-ink'
+                    }`}
+                  >
+                    {lvl === 'ALL' ? '全等级' : lvl}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -194,12 +224,17 @@ export function DashboardView({
               type="button"
               whileTap={{ scale: 0.98 }}
               onClick={() =>
-                onStartStudy({ jlptLevel: 'ALL', starredOnly: false }, selectedMode)
+                onStartStudy(
+                  { jlptLevel: selectedLevel, starredOnly: false },
+                  selectedMode,
+                )
               }
               className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-accent px-7 py-3.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-hover"
             >
               <span>
-                开始今日学习
+                {selectedLevel === 'ALL'
+                  ? '开始今日学习'
+                  : `开始 ${selectedLevel} 专项学习`}
                 {metrics.totalQueue > 0 ? `（${metrics.totalQueue}）` : ''}
               </span>
               <ArrowRight className="h-4 w-4" />

@@ -1,6 +1,11 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { createEmptyCard } from 'ts-fsrs';
-import { createStarterWords } from '../data/starterDeck';
+import {
+  BUILT_IN_DECK_VERSION,
+  N1_DECK_SEEDS,
+  N2_DECK_SEEDS,
+  createStarterWords,
+} from '../data/starterDeck';
 import type {
   ReviewLogItem,
   UserSettings,
@@ -44,10 +49,13 @@ export interface DatabaseInitResult {
 
 let initPromise: Promise<DatabaseInitResult> | null = null;
 
+const DECK_VERSION_STORAGE_KEY = 'kotomemo-deck-version';
+
 /**
  * 初始化本地 IndexedDB 数据库：
- * 1. 若 words 表为空，则自动写入内置 50 词高质量初始词库（使用 ts-fsrs createEmptyCard() 初始化卡片）
- * 2. 若 settings 表无默认配置，则写入 DEFAULT_SETTINGS
+ * 1. 若 words 表为空，则自动写入全量 90 词内置词库（N5–N1，使用 ts-fsrs createEmptyCard() 初始化）
+ * 2. 若老用户已存在旧版词库（deckVersion < 2），则无损增量追加新增的 N2/N1 扩展词条（不覆盖已有进度）
+ * 3. 若 settings 表无默认配置，则写入 DEFAULT_SETTINGS
  * 使用单例 Promise + Dexie 事务保证 React StrictMode 下的幂等性。
  */
 export function initializeDatabase(): Promise<DatabaseInitResult> {
@@ -56,6 +64,11 @@ export function initializeDatabase(): Promise<DatabaseInitResult> {
       let seeded = false;
       let wordCount = 0;
 
+      const syncedVersion =
+        typeof window !== 'undefined'
+          ? Number(window.localStorage.getItem(DECK_VERSION_STORAGE_KEY) ?? '1')
+          : 1;
+
       await db.transaction('rw', db.words, db.settings, async () => {
         const existingCount = await db.words.count();
         if (existingCount === 0) {
@@ -63,6 +76,18 @@ export function initializeDatabase(): Promise<DatabaseInitResult> {
           await db.words.bulkAdd(starterWords);
           seeded = true;
           wordCount = starterWords.length;
+        } else if (syncedVersion < BUILT_IN_DECK_VERSION) {
+          const existingKeys = new Set(
+            await db.words.toCollection().primaryKeys(),
+          );
+          const expansionSeeds = [...N2_DECK_SEEDS, ...N1_DECK_SEEDS].filter(
+            (seed) => !existingKeys.has(seed.id),
+          );
+          if (expansionSeeds.length > 0) {
+            await db.words.bulkAdd(createStarterWords(expansionSeeds));
+            seeded = true;
+          }
+          wordCount = existingCount + expansionSeeds.length;
         } else {
           wordCount = existingCount;
         }
@@ -81,6 +106,13 @@ export function initializeDatabase(): Promise<DatabaseInitResult> {
           });
         }
       });
+
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(
+          DECK_VERSION_STORAGE_KEY,
+          String(BUILT_IN_DECK_VERSION),
+        );
+      }
 
       const settings = (await db.settings.get('default')) ?? DEFAULT_SETTINGS;
       return { seeded, wordCount, settings };

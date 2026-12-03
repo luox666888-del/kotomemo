@@ -1,5 +1,9 @@
 import { createEmptyCard } from 'ts-fsrs';
 import type { WordItem } from '../types/models';
+import { N1_DECK_SEEDS } from './n1Deck';
+import { N2_DECK_SEEDS } from './n2Deck';
+
+export const BUILT_IN_DECK_VERSION = 2;
 
 export type StarterWordSeed = Omit<WordItem, 'fsrsCard' | 'isStarred'> & {
   isStarred?: boolean;
@@ -1510,13 +1514,26 @@ export const STARTER_DECK_SEEDS: StarterWordSeed[] = [
 ];
 
 /**
+ * 汇总全等级内置词库种子（N5 19 + N4 16 + N3 15 + N2 20 + N1 20 = 90 词）
+ */
+export const ALL_STARTER_SEEDS: StarterWordSeed[] = [
+  ...STARTER_DECK_SEEDS,
+  ...N2_DECK_SEEDS,
+  ...N1_DECK_SEEDS,
+];
+
+/**
  * 将种子词库转换为带 ts-fsrs 初始卡片状态的 WordItem[]
  */
-export function createStarterWords(): WordItem[] {
+export function createStarterWords(
+  seeds: StarterWordSeed[] = ALL_STARTER_SEEDS,
+): WordItem[] {
   const now = new Date();
-  return STARTER_DECK_SEEDS.map((seed) => ({
+  return seeds.map((seed) => ({
     ...seed,
     isStarred: seed.isStarred ?? false,
     fsrsCard: createEmptyCard(now),
   }));
 }
+
+export { N2_DECK_SEEDS, N1_DECK_SEEDS };
